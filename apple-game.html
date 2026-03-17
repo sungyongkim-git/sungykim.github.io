@@ -1,0 +1,1347 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <title>사과 잡기 게임</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at top, #ffe9e3 0, #ffd0b8 40%, #f9b0b0 100%);
+      color: #222;
+    }
+
+    .game-shell {
+      width: 700px;
+      max-width: 95vw;
+      background: rgba(255, 255, 255, 0.92);
+      border-radius: 24px;
+      box-shadow:
+        0 20px 60px rgba(0, 0, 0, 0.18),
+        0 0 0 1px rgba(255, 255, 255, 0.6);
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.7);
+      backdrop-filter: blur(12px);
+    }
+
+    .game-header {
+      padding: 16px 24px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+      background: linear-gradient(135deg, rgba(255, 248, 242, 0.9), rgba(255, 231, 231, 0.9));
+    }
+
+    .game-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .apple-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 20%, #fff 0, #ff5b5b 40%, #d82121 100%);
+      position: relative;
+      box-shadow: 0 4px 10px rgba(216, 60, 60, 0.5);
+    }
+
+    .apple-icon::before {
+      content: "";
+      position: absolute;
+      width: 12px;
+      height: 6px;
+      border-radius: 50%;
+      background: #3b7b2c;
+      top: -4px;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+
+    .apple-icon::after {
+      content: "";
+      position: absolute;
+      width: 3px;
+      height: 10px;
+      background: #5b3c22;
+      top: -10px;
+      left: 50%;
+      transform: translateX(-50%);
+      border-radius: 999px;
+    }
+
+    .game-title-text-main {
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      font-size: 18px;
+    }
+
+    .game-title-text-sub {
+      font-size: 12px;
+      color: #777;
+    }
+
+    .game-header-right {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      font-size: 13px;
+    }
+
+    .badge-level {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      background: rgba(255, 87, 87, 0.12);
+      color: #c62828;
+      border: 1px solid rgba(255, 87, 87, 0.35);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .badge-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #ff5252;
+      box-shadow: 0 0 0 5px rgba(255, 82, 82, 0.2);
+    }
+
+    .game-main {
+      padding: 18px 18px 16px;
+      display: grid;
+      grid-template-columns: minmax(0, 2.1fr) minmax(0, 1.2fr);
+      gap: 16px;
+    }
+
+    @media (max-width: 760px) {
+      .game-main {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .game-board-wrap {
+      background: radial-gradient(circle at top, #f4ffe9 0, #e9f2ff 35%, #fdf7ff 100%);
+      border-radius: 18px;
+      padding: 14px 14px 12px;
+      border: 1px solid rgba(0, 0, 0, 0.05);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .game-board-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      margin-bottom: 8px;
+      color: #555;
+    }
+
+    .pill {
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.9);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .pill-label {
+      font-size: 11px;
+      color: #777;
+    }
+
+    .pill-value {
+      font-weight: 600;
+      color: #222;
+    }
+
+    .pill-key {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 4px;
+      border: 1px solid rgba(0, 0, 0, 0.12);
+      padding: 2px 4px;
+      font-size: 10px;
+      background: #fff;
+      box-shadow: 0 1px 1px rgba(0, 0, 0, 0.06);
+      min-width: 14px;
+    }
+
+    .board {
+      position: relative;
+      width: 100%;
+      height: 340px;
+      background: linear-gradient(to top, #f9efe4, #e2f2ff);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.6),
+        0 12px 25px rgba(0, 0, 0, 0.08);
+    }
+
+    .ground {
+      position: absolute;
+      bottom: 0;
+      left: -5%;
+      width: 110%;
+      height: 90px;
+      background: radial-gradient(circle at top, #ffe9c9 0, #f0c28a 45%, #d7904b 100%);
+      box-shadow: 0 -6px 18px rgba(0, 0, 0, 0.15);
+      border-radius: 80% 80% 0 0;
+    }
+
+    .tree {
+      position: absolute;
+      left: 18%;
+      bottom: 75px;
+      width: 120px;
+      height: 160px;
+    }
+
+    .tree-trunk {
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 24px;
+      height: 75px;
+      background: linear-gradient(to bottom, #7a4b24, #4b2b13);
+      border-radius: 999px;
+      box-shadow: 0 0 0 3px rgba(91, 63, 34, 0.4);
+    }
+
+    .tree-leaf {
+      position: absolute;
+      bottom: 55px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 130px;
+      height: 110px;
+      border-radius: 80px;
+      background: radial-gradient(circle at 30% 10%, #fff 0, #7bd86a 40%, #2a8f3a 100%);
+      box-shadow:
+        0 12px 18px rgba(0, 0, 0, 0.25),
+        0 0 0 6px rgba(129, 199, 132, 0.7);
+    }
+
+    .cloud {
+      position: absolute;
+      top: 12%;
+      width: 80px;
+      height: 38px;
+      background: rgba(255, 255, 255, 0.95);
+      border-radius: 999px;
+      box-shadow: 0 5px 15px rgba(0, 0, 0, 0.12);
+    }
+
+    .cloud::before,
+    .cloud::after {
+      content: "";
+      position: absolute;
+      background: inherit;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      top: -18px;
+    }
+
+    .cloud::before {
+      left: 10px;
+    }
+
+    .cloud::after {
+      right: 4px;
+    }
+
+    .cloud-1 {
+      left: 12%;
+      animation: floatCloud 12s ease-in-out infinite;
+    }
+
+    .cloud-2 {
+      right: 8%;
+      top: 20%;
+      transform: scale(0.9);
+      animation: floatCloud 16s ease-in-out infinite reverse;
+    }
+
+    @keyframes floatCloud {
+      0% { transform: translateX(0) translateY(0); }
+      50% { transform: translateX(12px) translateY(2px); }
+      100% { transform: translateX(0) translateY(0); }
+    }
+
+    .basket {
+      position: absolute;
+      bottom: 18px;
+      width: 80px;
+      height: 34px;
+      background: linear-gradient(to bottom, #f7c56a, #c17e3a);
+      border-radius: 100px 100px 40px 40px;
+      box-shadow:
+        0 6px 10px rgba(0, 0, 0, 0.25),
+        0 -3px 0 rgba(255, 255, 255, 0.8) inset;
+      border: 1px solid rgba(130, 73, 24, 0.8);
+      overflow: hidden;
+    }
+
+    .basket::before {
+      content: "";
+      position: absolute;
+      inset: 4px 6px;
+      border-radius: 100px;
+      background-image: repeating-linear-gradient(
+        45deg,
+        rgba(255, 255, 255, 0.18) 0,
+        rgba(255, 255, 255, 0.18) 4px,
+        rgba(184, 113, 54, 0.5) 4px,
+        rgba(184, 113, 54, 0.5) 8px
+      );
+      opacity: 0.8;
+    }
+
+    .basket-shadow {
+      position: absolute;
+      bottom: 12px;
+      width: 90px;
+      height: 14px;
+      background: radial-gradient(circle at center, rgba(0, 0, 0, 0.28) 0, transparent 70%);
+      opacity: 0.55;
+      filter: blur(3px);
+      pointer-events: none;
+    }
+
+    .apple {
+      position: absolute;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 20%, #fff 0, #ff5b5b 45%, #d62121 100%);
+      box-shadow:
+        0 4px 10px rgba(0, 0, 0, 0.2),
+        0 0 0 3px rgba(255, 209, 209, 0.9);
+      transform-origin: center;
+    }
+
+    .apple::before {
+      content: "";
+      position: absolute;
+      width: 14px;
+      height: 7px;
+      border-radius: 50%;
+      background: #4aa53b;
+      top: -3px;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+
+    .apple::after {
+      content: "";
+      position: absolute;
+      width: 4px;
+      height: 12px;
+      background: #5b3620;
+      top: -12px;
+      left: 50%;
+      transform: translateX(-50%);
+      border-radius: 999px;
+    }
+
+    .apple.bad {
+      background: radial-gradient(circle at 30% 20%, #fff 0, #535353 45%, #202020 100%);
+      box-shadow:
+        0 4px 10px rgba(0, 0, 0, 0.35),
+        0 0 0 3px rgba(200, 200, 200, 0.9);
+    }
+
+    .apple.bad::before {
+      background: #6c8c62;
+    }
+
+    .apple.bad::after {
+      background: #3b2415;
+    }
+
+    .floating-score {
+      position: absolute;
+      font-size: 14px;
+      font-weight: 700;
+      color: #d32f2f;
+      text-shadow:
+        0 1px 0 #fff,
+        0 2px 6px rgba(0, 0, 0, 0.35);
+      pointer-events: none;
+      animation: floatScore 700ms ease-out forwards;
+    }
+
+    @keyframes floatScore {
+      0% { opacity: 0; transform: translateY(0); }
+      20% { opacity: 1; }
+      100% { opacity: 0; transform: translateY(-26px); }
+    }
+
+    .particle {
+      position: absolute;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.9);
+      box-shadow: 0 0 0 3px rgba(255, 234, 167, 0.7);
+      animation: particlePop 500ms ease-out forwards;
+      pointer-events: none;
+    }
+
+    @keyframes particlePop {
+      0% { transform: scale(0.4); opacity: 0; }
+      20% { opacity: 1; }
+      100% { transform: scale(1.4) translateY(-10px); opacity: 0; }
+    }
+
+    .game-overlay {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at top, rgba(255, 255, 255, 0.1), rgba(0, 0, 0, 0.35));
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      color: #fff;
+      z-index: 20;
+    }
+
+    .overlay-card {
+      background: rgba(21, 21, 21, 0.9);
+      border-radius: 18px;
+      padding: 20px 22px 18px;
+      max-width: 260px;
+      box-shadow:
+        0 18px 28px rgba(0, 0, 0, 0.6),
+        0 0 0 1px rgba(255, 255, 255, 0.08);
+    }
+
+    .overlay-title {
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .overlay-subtitle {
+      font-size: 13px;
+      color: #d7d7d7;
+      margin-bottom: 10px;
+    }
+
+    .overlay-score {
+      font-size: 24px;
+      font-weight: 800;
+      margin-bottom: 14px;
+      color: #ffd54f;
+      text-shadow:
+        0 1px 0 #000,
+        0 0 18px rgba(255, 214, 79, 0.7);
+    }
+
+    .overlay-hint {
+      font-size: 12px;
+      color: #bbb;
+      margin-bottom: 14px;
+    }
+
+    .overlay-keys {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .overlay-key {
+      padding: 6px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      font-size: 11px;
+      color: #f5f5f5;
+      background: rgba(255, 255, 255, 0.04);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .overlay-key span {
+      display: inline-flex;
+      padding: 3px 5px;
+      border-radius: 4px;
+      background: rgba(0, 0, 0, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      font-size: 10px;
+      min-width: 16px;
+      justify-content: center;
+    }
+
+    .btn-primary {
+      width: 100%;
+      border: none;
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      background: linear-gradient(135deg, #ff7043, #ff3d3d);
+      color: #fff;
+      box-shadow:
+        0 8px 18px rgba(255, 61, 61, 0.65),
+        0 0 0 1px rgba(255, 255, 255, 0.35);
+      transition: transform 0.08s ease-out, box-shadow 0.08s ease-out, filter 0.08s ease-out;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.05);
+      box-shadow:
+        0 10px 22px rgba(255, 61, 61, 0.8),
+        0 0 0 1px rgba(255, 255, 255, 0.5);
+    }
+
+    .btn-primary:active {
+      transform: translateY(1px) scale(0.98);
+      box-shadow:
+        0 4px 10px rgba(255, 61, 61, 0.7),
+        0 0 0 1px rgba(255, 255, 255, 0.6);
+    }
+
+    .game-sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 13px;
+    }
+
+    .panel {
+      background: rgba(255, 255, 255, 0.9);
+      border-radius: 14px;
+      padding: 12px 13px;
+      border: 1px solid rgba(0, 0, 0, 0.04);
+      box-shadow: 0 6px 12px rgba(0, 0, 0, 0.04);
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 6px;
+    }
+
+    .panel-title {
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .panel-sub {
+      font-size: 11px;
+      color: #888;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    .stat-item {
+      padding: 6px 7px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #fff, #f7f7ff);
+      border: 1px solid rgba(0, 0, 0, 0.04);
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .stat-label {
+      font-size: 10px;
+      color: #999;
+    }
+
+    .stat-value {
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .stat-value-accent {
+      color: #e65100;
+    }
+
+    .stat-caption {
+      font-size: 10px;
+      color: #888;
+    }
+
+    .rule-list {
+      font-size: 12px;
+      color: #555;
+      display: grid;
+      gap: 4px;
+      margin-top: 4px;
+    }
+
+    .rule-item {
+      display: flex;
+      gap: 6px;
+      align-items: flex-start;
+    }
+
+    .rule-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      margin-top: 5px;
+      background: linear-gradient(135deg, #ffa726, #fb8c00);
+      box-shadow: 0 0 0 3px rgba(255, 183, 77, 0.35);
+    }
+
+    .rule-text-strong {
+      font-weight: 600;
+      color: #333;
+    }
+
+    .rule-key {
+      display: inline-flex;
+      padding: 2px 5px;
+      border-radius: 5px;
+      background: #f2f2ff;
+      border: 1px solid rgba(0, 0, 0, 0.08);
+      font-size: 10px;
+      margin: 0 2px;
+    }
+
+    .rule-chip {
+      display: inline-flex;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: #fff3e0;
+      border: 1px solid rgba(255, 167, 38, 0.7);
+      font-size: 10px;
+      font-weight: 600;
+      margin: 0 2px;
+    }
+
+    .small-key-hints {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 5px;
+    }
+
+    .small-key-hints span {
+      font-size: 10px;
+      padding: 2px 5px;
+      border-radius: 999px;
+      background: #f4f4ff;
+      border: 1px solid rgba(0, 0, 0, 0.05);
+    }
+
+    .progress-bar {
+      position: relative;
+      height: 7px;
+      border-radius: 999px;
+      background: #f1f1f1;
+      overflow: hidden;
+      margin-top: 4px;
+    }
+
+    .progress-inner {
+      position: absolute;
+      inset: 0;
+      width: 0%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, #42a5f5, #7e57c2);
+      box-shadow: 0 0 12px rgba(66, 165, 245, 0.85);
+      transition: width 200ms ease-out;
+    }
+
+    .progress-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      color: #888;
+      margin-top: 3px;
+    }
+
+    .toggle-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 6px;
+      font-size: 11px;
+      color: #666;
+    }
+
+    .toggle {
+      position: relative;
+      width: 34px;
+      height: 18px;
+    }
+
+    .toggle input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .toggle-slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background: #e0e0e0;
+      border-radius: 999px;
+      transition: 0.2s;
+      box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.1);
+    }
+
+    .toggle-slider::before {
+      content: "";
+      position: absolute;
+      height: 14px;
+      width: 14px;
+      left: 2px;
+      top: 2px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+      transition: 0.2s;
+    }
+
+    .toggle input:checked + .toggle-slider {
+      background: linear-gradient(135deg, #ffb74d, #fb8c00);
+    }
+
+    .toggle input:checked + .toggle-slider::before {
+      transform: translateX(16px);
+    }
+  </style>
+</head>
+<body>
+  <div class="game-shell">
+    <div class="game-header">
+      <div class="game-title">
+        <div class="apple-icon"></div>
+        <div>
+          <div class="game-title-text-main">사과 잡기</div>
+          <div class="game-title-text-sub">좌우로 움직여 사과를 많이 잡아보세요!</div>
+        </div>
+      </div>
+      <div class="game-header-right">
+        <div class="badge-level">
+          <span class="badge-dot"></span>
+          <span id="difficultyLabel">쉬운 난이도</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="game-main">
+      <div class="game-board-wrap">
+        <div class="game-board-top">
+          <div class="pill">
+            <span class="pill-label">점수</span>
+            <span class="pill-value" id="scoreDisplay">0</span>
+          </div>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <div class="pill">
+              <span class="pill-label">시간</span>
+              <span class="pill-value" id="timeDisplay">60s</span>
+            </div>
+            <div class="pill">
+              <span class="pill-label">남은 목숨</span>
+              <span class="pill-value" id="lifeDisplay">3</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="board" id="board">
+          <div class="ground"></div>
+
+          <div class="tree">
+            <div class="tree-leaf"></div>
+            <div class="tree-trunk"></div>
+          </div>
+
+          <div class="cloud cloud-1"></div>
+          <div class="cloud cloud-2"></div>
+
+          <div class="basket" id="basket"></div>
+          <div class="basket-shadow" id="basketShadow"></div>
+
+          <div class="game-overlay" id="overlay">
+            <div class="overlay-card">
+              <div class="overlay-title" id="overlayTitle">사과 게임 시작!</div>
+              <div class="overlay-subtitle" id="overlaySubtitle">
+                제한 시간 안에 사과를 최대한 많이 잡아보세요.
+              </div>
+              <div class="overlay-score">
+                <span id="overlayScore">0</span> 점
+              </div>
+              <div class="overlay-hint">난이도와 사운드 옵션을 조정한 후 시작할 수 있어요.</div>
+              <div class="overlay-keys">
+                <div class="overlay-key">
+                  <span>←</span><span>→</span>
+                  좌우 이동
+                </div>
+                <div class="overlay-key">
+                  <span>Space</span>
+                  일시정지 / 다시 시작
+                </div>
+              </div>
+              <button class="btn-primary" id="startButton">게임 시작하기</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="game-sidebar">
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title">게임 정보</div>
+            <div class="panel-sub">60초 한판, 쉬운 캐주얼 게임</div>
+          </div>
+
+          <div class="stats-grid">
+            <div class="stat-item">
+              <div class="stat-label">현재 점수</div>
+              <div class="stat-value stat-value-accent" id="sidebarScore">0</div>
+              <div class="stat-caption">사과 +10점, 검은 사과 -15점</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-label">최고 점수</div>
+              <div class="stat-value" id="bestScore">0</div>
+              <div class="stat-caption">브라우저에 자동 저장</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-label">난이도</div>
+              <div class="stat-value" id="sidebarDifficulty">쉬움</div>
+              <div class="stat-caption">점점 속도가 빨라져요</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-label">남은 시간</div>
+              <div class="stat-value" id="sidebarTime">60s</div>
+              <div class="stat-caption">0초가 되면 게임 종료</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title">조작 방법 & 규칙</div>
+          </div>
+
+          <div class="rule-list">
+            <div class="rule-item">
+              <div class="rule-dot"></div>
+              <div>
+                <span class="rule-text-strong">바구니 이동:</span>
+                <span class="rule-key">←</span>, <span class="rule-key">→</span> 키로 좌우 이동
+              </div>
+            </div>
+            <div class="rule-item">
+              <div class="rule-dot"></div>
+              <div>
+                <span class="rule-text-strong">점수:</span>
+                빨간 사과는 <span class="rule-chip">+10점</span>,
+                검은 사과는 <span class="rule-chip">-15점</span>
+              </div>
+            </div>
+            <div class="rule-item">
+              <div class="rule-dot"></div>
+              <div>
+                <span class="rule-text-strong">목숨:</span>
+                사과를 놓치면 목숨이 줄어들고, 모두 잃으면 게임 종료
+              </div>
+            </div>
+            <div class="rule-item">
+              <div class="rule-dot"></div>
+              <div>
+                <span class="rule-text-strong">난이도:</span>
+                시간이 지날수록 사과가 더 많이, 더 빠르게 떨어집니다.
+              </div>
+            </div>
+          </div>
+          <div class="small-key-hints">
+            <span><strong>Space</strong> : 일시정지 / 계속</span>
+            <span><strong>R</strong> : 즉시 다시 시작</span>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title">옵션</div>
+            <div class="panel-sub">자유롭게 조절해 보세요</div>
+          </div>
+
+          <div class="toggle-row">
+            <span>효과음 (간단한 비프음)</span>
+            <label class="toggle">
+              <input type="checkbox" id="soundToggle" checked />
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+
+          <div class="toggle-row">
+            <span>난이도 (쉬움 / 보통)</span>
+            <label class="toggle">
+              <input type="checkbox" id="difficultyToggle" />
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+
+          <div class="progress-bar">
+            <div class="progress-inner" id="timeProgress"></div>
+          </div>
+          <div class="progress-label">
+            <span>남은 시간</span>
+            <span id="timePercentLabel">100%</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <audio id="sfxCatchGood">
+    <source src="data:audio/wav;base64,UklGRhgAAABXQVZFZm10IBAAAAABAAEAgD4AAIA+AAABAAgAZGF0YQAAAAA=" type="audio/wav" />
+  </audio>
+  <audio id="sfxCatchBad">
+    <source src="data:audio/wav;base64,UklGRhgAAABXQVZFZm10IBAAAAABAAEAgD4AAIA+AAABAAgAZGF0YQAAAAA=" type="audio/wav" />
+  </audio>
+  <audio id="sfxMiss">
+    <source src="data:audio/wav;base64,UklGRhgAAABXQVZFZm10IBAAAAABAAEAgD4AAIA+AAABAAgAZGF0YQAAAAA=" type="audio/wav" />
+  </audio>
+
+  <script>
+    (function () {
+      const board = document.getElementById("board");
+      const basket = document.getElementById("basket");
+      const basketShadow = document.getElementById("basketShadow");
+      const overlay = document.getElementById("overlay");
+      const overlayTitle = document.getElementById("overlayTitle");
+      const overlaySubtitle = document.getElementById("overlaySubtitle");
+      const overlayScore = document.getElementById("overlayScore");
+      const startButton = document.getElementById("startButton");
+
+      const scoreDisplay = document.getElementById("scoreDisplay");
+      const timeDisplay = document.getElementById("timeDisplay");
+      const lifeDisplay = document.getElementById("lifeDisplay");
+
+      const sidebarScore = document.getElementById("sidebarScore");
+      const sidebarTime = document.getElementById("sidebarTime");
+      const sidebarDifficulty = document.getElementById("sidebarDifficulty");
+      const bestScoreDisplay = document.getElementById("bestScore");
+
+      const difficultyLabel = document.getElementById("difficultyLabel");
+      const soundToggle = document.getElementById("soundToggle");
+      const difficultyToggle = document.getElementById("difficultyToggle");
+
+      const timeProgress = document.getElementById("timeProgress");
+      const timePercentLabel = document.getElementById("timePercentLabel");
+
+      const sfxCatchGood = document.getElementById("sfxCatchGood");
+      const sfxCatchBad = document.getElementById("sfxCatchBad");
+      const sfxMiss = document.getElementById("sfxMiss");
+
+      const GAME_TIME = 60;
+      const BASE_FALL_SPEED = 120;
+      const FRAME_TIME = 1000 / 60;
+
+      let basketX = 0;
+      let basketWidth = 80;
+      let boardWidth = 0;
+
+      let apples = [];
+      let keysPressed = new Set();
+
+      let score = 0;
+      let lives = 3;
+      let remainingTime = GAME_TIME;
+      let timerId = null;
+      let lastSpawnTime = 0;
+      let animationId = null;
+      let running = false;
+      let paused = false;
+      let bestScore = 0;
+
+      function loadBestScore() {
+        try {
+          const stored = localStorage.getItem("appleGameBestScore");
+          if (stored) {
+            bestScore = parseInt(stored, 10) || 0;
+          }
+        } catch (e) {
+          bestScore = 0;
+        }
+        bestScoreDisplay.textContent = bestScore;
+      }
+
+      function saveBestScore() {
+        if (score > bestScore) {
+          bestScore = score;
+          bestScoreDisplay.textContent = bestScore;
+          try {
+            localStorage.setItem("appleGameBestScore", String(bestScore));
+          } catch (e) {}
+        }
+      }
+
+      function updateLayout() {
+        const rect = board.getBoundingClientRect();
+        boardWidth = rect.width;
+        basketWidth = basket.offsetWidth || 80;
+
+        if (!running) {
+          basketX = (boardWidth - basketWidth) / 2;
+        } else {
+          basketX = Math.min(Math.max(basketX, 6), boardWidth - basketWidth - 6);
+        }
+
+        const basketBottom = 18;
+
+        basket.style.left = basketX + "px";
+        basket.style.bottom = basketBottom + "px";
+
+        basketShadow.style.left = basketX - 4 + "px";
+        basketShadow.style.bottom = basketBottom - 6 + "px";
+      }
+
+      function playSound(type) {
+        if (!soundToggle.checked) return;
+        let audioElement = null;
+        if (type === "good") audioElement = sfxCatchGood;
+        else if (type === "bad") audioElement = sfxCatchBad;
+        else if (type === "miss") audioElement = sfxMiss;
+        if (!audioElement) return;
+        audioElement.currentTime = 0;
+        audioElement.play().catch(() => {});
+      }
+
+      function updateStatusUI() {
+        scoreDisplay.textContent = score;
+        sidebarScore.textContent = score;
+
+        timeDisplay.textContent = remainingTime + "s";
+        sidebarTime.textContent = remainingTime + "s";
+
+        lifeDisplay.textContent = lives;
+
+        const percent = Math.max(0, Math.min(100, Math.round((remainingTime / GAME_TIME) * 100)));
+        timeProgress.style.width = percent + "%";
+        timePercentLabel.textContent = percent + "%";
+
+        const isHard = difficultyToggle.checked;
+        difficultyLabel.textContent = isHard ? "보통 난이도" : "쉬운 난이도";
+        sidebarDifficulty.textContent = isHard ? "보통" : "쉬움";
+      }
+
+      function gameLoop(timestamp) {
+        if (!running || paused) return;
+
+        if (!lastSpawnTime) lastSpawnTime = timestamp;
+
+        const leftPressed = keysPressed.has("ArrowLeft") || keysPressed.has("a");
+        const rightPressed = keysPressed.has("ArrowRight") || keysPressed.has("d");
+        const moveSpeed = difficultyToggle.checked ? 8 : 7;
+
+        if (leftPressed && !rightPressed) {
+          basketX -= moveSpeed;
+        } else if (rightPressed && !leftPressed) {
+          basketX += moveSpeed;
+        }
+
+        basketX = Math.min(Math.max(basketX, 6), boardWidth - basketWidth - 6);
+        basket.style.left = basketX + "px";
+        basketShadow.style.left = basketX - 4 + "px";
+
+        const elapsedSinceSpawn = timestamp - lastSpawnTime;
+        const spawnInterval = difficultyToggle.checked ? 520 : 680;
+        const minInterval = difficultyToggle.checked ? 320 : 420;
+        const dynamicInterval = Math.max(minInterval, spawnInterval - (GAME_TIME - remainingTime) * 6);
+
+        if (elapsedSinceSpawn >= dynamicInterval) {
+          spawnApple();
+          lastSpawnTime = timestamp;
+        }
+
+        const applesToRemove = [];
+        const boardRect = board.getBoundingClientRect();
+        const basketRect = basket.getBoundingClientRect();
+        const basketTopY = basketRect.top;
+
+        apples.forEach((apple, index) => {
+          const difficultyFactor = difficultyToggle.checked ? 1.2 : 1.0;
+          const timeFactor = 1 + (GAME_TIME - remainingTime) * 0.012;
+          const fallSpeed = BASE_FALL_SPEED * difficultyFactor * timeFactor;
+
+          apple.y += fallSpeed * (FRAME_TIME / 1000);
+
+          apple.element.style.transform =
+            "translate(" + apple.x + "px, " + apple.y + "px) rotate(" + apple.rotation * (apple.y / 100) + "deg)";
+
+          const appleRect = apple.element.getBoundingClientRect();
+
+          const collisionY = appleRect.bottom >= basketTopY - 6 && appleRect.bottom <= basketRect.bottom + 10;
+          const collisionX = appleRect.right >= basketRect.left + 4 && appleRect.left <= basketRect.right - 4;
+
+          if (collisionX && collisionY && !apple.caught && !apple.missed) {
+            apple.caught = true;
+            const isBad = apple.type === "bad";
+            const delta = isBad ? -15 : 10;
+            score = Math.max(0, score + delta);
+            updateStatusUI();
+            createFloatingScore(appleRect.left - boardRect.left + appleRect.width / 2, appleRect.top - boardRect.top, delta);
+            createParticles(appleRect.left - boardRect.left + appleRect.width / 2, appleRect.top - boardRect.top);
+            playSound(isBad ? "bad" : "good");
+            applesToRemove.push(index);
+          } else if (appleRect.top > boardRect.bottom - 75 && !apple.caught && !apple.missed) {
+            apple.missed = true;
+            if (apple.type === "good") {
+              lives -= 1;
+              playSound("miss");
+              updateStatusUI();
+              createFloatingScore(
+                appleRect.left - boardRect.left + appleRect.width / 2,
+                boardRect.height - 70,
+                -5,
+                true
+              );
+            }
+            applesToRemove.push(index);
+          }
+        });
+
+        applesToRemove.sort((a, b) => b - a).forEach((i) => {
+          const apple = apples[i];
+          if (apple && apple.element && apple.element.parentNode === board) {
+            board.removeChild(apple.element);
+          }
+          apples.splice(i, 1);
+        });
+
+        if (lives <= 0 || remainingTime <= 0) {
+          endGame();
+          return;
+        }
+
+        animationId = requestAnimationFrame(gameLoop);
+      }
+
+      function spawnApple() {
+        if (!running || paused) return;
+
+        const isBad = Math.random() < 0.2;
+        const baseX = 20;
+        const rangeX = boardWidth - 40;
+        const x = baseX + Math.random() * Math.max(rangeX, 10);
+
+        const element = document.createElement("div");
+        element.className = "apple" + (isBad ? " bad" : "");
+        board.appendChild(element);
+
+        const appleObj = {
+          type: isBad ? "bad" : "good",
+          x: x,
+          y: -40 - Math.random() * 20,
+          rotation: (Math.random() - 0.5) * 14,
+          element,
+          caught: false,
+          missed: false,
+        };
+
+        element.style.transform = "translate(" + appleObj.x + "px, " + appleObj.y + "px)";
+        apples.push(appleObj);
+      }
+
+      function createFloatingScore(x, y, delta, isMissOnly) {
+        const floating = document.createElement("div");
+        floating.className = "floating-score";
+        floating.style.left = x - 10 + "px";
+        floating.style.top = y - 10 + "px";
+        floating.textContent = isMissOnly ? "놓침" : (delta > 0 ? "+" : "") + delta;
+        if (delta < 0 || isMissOnly) {
+          floating.style.color = "#ff5252";
+        } else {
+          floating.style.color = "#2e7d32";
+        }
+        board.appendChild(floating);
+
+        setTimeout(() => {
+          if (floating.parentNode === board) board.removeChild(floating);
+        }, 700);
+      }
+
+      function createParticles(x, y) {
+        const count = 6;
+        for (let i = 0; i < count; i++) {
+          const particle = document.createElement("div");
+          particle.className = "particle";
+          particle.style.left = x + "px";
+          particle.style.top = y + "px";
+          const angle = (Math.PI * 2 * i) / count;
+          particle.style.transform = "translate(" + Math.cos(angle) * 6 + "px, " + Math.sin(angle) * 6 + "px)";
+          board.appendChild(particle);
+          setTimeout(() => {
+            if (particle.parentNode === board) board.removeChild(particle);
+          }, 500);
+        }
+      }
+
+      function tickTimer() {
+        if (!running || paused) return;
+        remainingTime -= 1;
+        if (remainingTime < 0) remainingTime = 0;
+        updateStatusUI();
+
+        if (remainingTime <= 0) {
+          endGame();
+        }
+      }
+
+      function startGame(resetOverlayText) {
+        if (running && !resetOverlayText) return;
+
+        running = true;
+        paused = false;
+        apples.forEach((apple) => {
+          if (apple.element && apple.element.parentNode === board) {
+            board.removeChild(apple.element);
+          }
+        });
+        apples = [];
+
+        score = 0;
+        lives = 3;
+        remainingTime = GAME_TIME;
+        lastSpawnTime = 0;
+
+        updateStatusUI();
+        updateLayout();
+
+        overlay.style.display = "none";
+
+        if (timerId) clearInterval(timerId);
+        timerId = setInterval(tickTimer, 1000);
+
+        if (animationId) cancelAnimationFrame(animationId);
+        animationId = requestAnimationFrame(gameLoop);
+      }
+
+      function endGame() {
+        running = false;
+        paused = false;
+        if (timerId) {
+          clearInterval(timerId);
+          timerId = null;
+        }
+        if (animationId) {
+          cancelAnimationFrame(animationId);
+          animationId = null;
+        }
+
+        apples.forEach((apple) => {
+          if (apple.element && apple.element.parentNode === board) {
+            board.removeChild(apple.element);
+          }
+        });
+        apples = [];
+
+        saveBestScore();
+        overlayScore.textContent = score;
+        if (lives <= 0) {
+          overlayTitle.textContent = "Game Over!";
+          overlaySubtitle.textContent = "사과를 너무 많이 놓쳤어요. 다시 도전해볼까요?";
+        } else {
+          overlayTitle.textContent = "시간 종료!";
+          overlaySubtitle.textContent = "당신의 점수는 " + score + "점 입니다. 더 높은 점수에 도전해 보세요.";
+        }
+
+        startButton.textContent = "다시 하기";
+        overlay.style.display = "flex";
+      }
+
+      function togglePause() {
+        if (!running) return;
+        paused = !paused;
+
+        if (paused) {
+          overlay.style.display = "flex";
+          overlayTitle.textContent = "일시 정지";
+          overlaySubtitle.textContent = "Space 키를 다시 눌러 게임을 계속할 수 있어요.";
+          overlayScore.textContent = score;
+          startButton.textContent = "계속하기";
+          if (animationId) cancelAnimationFrame(animationId);
+        } else {
+          overlay.style.display = "none";
+          if (animationId) cancelAnimationFrame(animationId);
+          animationId = requestAnimationFrame(gameLoop);
+        }
+      }
+
+      function handleKeyDown(e) {
+        const key = e.key;
+        if (key === "ArrowLeft" || key === "ArrowRight" || key === "a" || key === "d") {
+          keysPressed.add(key);
+          e.preventDefault();
+        } else if (key === " ") {
+          e.preventDefault();
+          if (!running) {
+            startGame(false);
+          } else {
+            togglePause();
+          }
+        } else if (key === "r" || key === "R") {
+          e.preventDefault();
+          startGame(true);
+        }
+      }
+
+      function handleKeyUp(e) {
+        const key = e.key;
+        if (keysPressed.has(key)) {
+          keysPressed.delete(key);
+          e.preventDefault();
+        }
+      }
+
+      startButton.addEventListener("click", () => {
+        if (!running) {
+          startGame(false);
+        } else if (paused) {
+          togglePause();
+        } else {
+          startGame(true);
+        }
+      });
+
+      difficultyToggle.addEventListener("change", updateStatusUI);
+
+      window.addEventListener("resize", updateLayout);
+      window.addEventListener("keydown", handleKeyDown);
+      window.addEventListener("keyup", handleKeyUp);
+
+      loadBestScore();
+      setTimeout(updateLayout, 0);
+      updateStatusUI();
+    })();
+  </script>
+</body>
+</html>
