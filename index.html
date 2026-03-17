@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <title>사과 게임 2</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="game-container">
+    <header class="game-header">
+      <h1>사과 게임</h1>
+      <div class="info-panel">
+        <div class="info-item">
+          <span class="label">선택한 합계:</span>
+          <span id="current-sum">0</span>
+        </div>
+        <div class="info-item">
+          <span class="label">없앤 사과:</span>
+          <span id="removed-count">0</span>
+        </div>
+        <button id="reset-btn" type="button">다시 시작</button>
+      </div>
+    </header>
+
+    <main>
+      <div class="board-wrapper">
+        <div id="board" class="board"></div>
+        <div id="selection-rect" class="selection-rect hidden"></div>
+      </div>
+      <p class="hint">
+        마우스로 드래그해서 사각형 영역을 선택하세요.<br />
+        **선택된 사과 숫자의 합이 10이면 사라집니다!**
+      </p>
+    </main>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
+
